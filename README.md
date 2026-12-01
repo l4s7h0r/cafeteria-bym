@@ -1,8 +1,17 @@
-# ☕ Cafetería ByM
+# Cuadra · gestión para cafeterías (by B&M)
 
 Software de gestión para cafeterías, **multi-cliente** y vendido por **planes**. Está programado **por islas**: cada módulo funciona aislado y se activa según el plan que contrate cada cafetería.
 
 > Estado: prototipo local con base SQLite y datos de prueba de 4 cafeterías.
+
+## Acceso (demo)
+
+Al abrir la app se ve la intro de Cuadra y luego el login:
+
+- `admin` / `admin` → panel de administración (`/admin`).
+- `invitado` / `invitado` → panel de la tienda Papa Kike (`/c/papa-kike`).
+
+La sesión es una cookie HttpOnly firmada (HMAC) que la API valida en cada llamada; las páginas públicas (QR de mesa, reservar) no piden sesión. En producción hay que definir `SESSION_SECRET`. Usuarios y claves viven en `server/core/auth.ts` mientras sea demo.
 
 <p>
   <img src="docs/capturas/conta.png" width="190" alt="Contabilidad">
