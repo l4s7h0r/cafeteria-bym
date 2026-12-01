@@ -113,6 +113,7 @@ export async function leerConGemini(bytes: ArrayBuffer, mime: string, pista?: st
     if (e instanceof ApiError) {
       if (e.status === 400 && /API key/i.test(e.message)) throw new ErrorOcr("La API key de Gemini no es válida (revisa GEMINI_API_KEY)");
       if (e.status === 401 || e.status === 403) throw new ErrorOcr("La API key de Gemini no es válida (revisa GEMINI_API_KEY)");
+      if (e.status === 402) throw new ErrorOcr("Gemini rechazó la lectura por falta de pago: el proyecto de Google AI Studio está en el plan Prepago sin créditos. Desvincula la facturación del proyecto para volver al nivel gratuito, o compra créditos en aistudio.google.com/billing");
       if (e.status === 429) throw new ErrorOcr("Se alcanzó el límite gratuito de Gemini por ahora, intenta de nuevo en un minuto");
       if (e.status === 400) throw new ErrorOcr(`No se pudo leer el archivo: ${e.message}`);
       throw new ErrorOcr(`Error del lector (${e.status}), intenta de nuevo`);
@@ -151,6 +152,7 @@ export async function leerConClaude(bytes: ArrayBuffer, mime: string, pista?: st
     });
   } catch (e) {
     if (e instanceof Anthropic.AuthenticationError) throw new ErrorOcr("La API key de Anthropic no es válida (revisa ANTHROPIC_API_KEY)");
+    if (e instanceof Anthropic.APIError && e.status === 402) throw new ErrorOcr("La cuenta de Anthropic no tiene saldo: carga créditos en platform.claude.com");
     if (e instanceof Anthropic.RateLimitError) throw new ErrorOcr("El lector está saturado, intenta de nuevo en un minuto");
     if (e instanceof Anthropic.BadRequestError) throw new ErrorOcr(`No se pudo leer el archivo: ${e.message}`);
     if (e instanceof Anthropic.APIError) throw new ErrorOcr(`Error del lector (${e.status ?? "red"}), intenta de nuevo`);
