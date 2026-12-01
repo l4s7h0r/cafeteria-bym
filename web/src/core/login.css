@@ -1,0 +1,37 @@
+/* Intro y login de Cuadra: pizarra, tiza y punto mostaza */
+.intro,.login{min-height:100vh;min-height:100dvh;background:var(--pizarra);color:var(--tiza);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px 16px;gap:28px}
+.intro{cursor:pointer;position:relative;overflow:hidden}
+.intro::before{content:"";position:absolute;width:520px;height:520px;border-radius:50%;background:radial-gradient(circle,rgba(242,182,50,.14),transparent 65%);animation:brillo 2.6s ease-out both}
+.intro-marca{display:flex;align-items:center;gap:20px;position:relative}
+.intro-logo{width:96px;height:96px;overflow:visible}
+.intro-logo .b{fill:var(--tiza);transform-box:fill-box;transform-origin:center;opacity:0}
+.intro-logo .b1{animation:deArriba .5s .1s cubic-bezier(.2,.8,.2,1) forwards}
+.intro-logo .b2{animation:deDerecha .5s .25s cubic-bezier(.2,.8,.2,1) forwards}
+.intro-logo .b3{animation:deAbajo .5s .4s cubic-bezier(.2,.8,.2,1) forwards}
+.intro-logo .b4{animation:deIzquierda .5s .55s cubic-bezier(.2,.8,.2,1) forwards}
+.intro-logo .pt{fill:var(--mostaza);transform-box:fill-box;transform-origin:center;transform:scale(0);animation:punto .5s 1s cubic-bezier(.3,1.6,.5,1) forwards}
+.intro-txt{opacity:0;transform:translateX(-10px);animation:texto .6s 1.3s ease-out forwards}
+.intro-txt b,.login-marca b{display:block;font-family:"Bricolage Grotesque",system-ui,sans-serif;font-weight:800;font-size:56px;letter-spacing:-.03em;line-height:1}
+.intro-txt small,.login-marca small{display:block;color:var(--tiza2);font-size:15px;margin-top:6px}
+.intro-firma,.login-firma{color:var(--tiza2);font-size:13px;opacity:.8;margin:0}
+.intro-firma{position:absolute;bottom:28px;opacity:0;animation:texto .6s 1.6s ease-out forwards}
+@keyframes deArriba{from{opacity:0;transform:translateY(-40px)}to{opacity:1;transform:none}}
+@keyframes deAbajo{from{opacity:0;transform:translateY(40px)}to{opacity:1;transform:none}}
+@keyframes deDerecha{from{opacity:0;transform:translateX(40px)}to{opacity:1;transform:none}}
+@keyframes deIzquierda{from{opacity:0;transform:translateX(-40px)}to{opacity:1;transform:none}}
+@keyframes punto{to{transform:scale(1)}}
+@keyframes texto{to{opacity:1;transform:none}}
+@keyframes brillo{from{transform:scale(.4);opacity:0}to{transform:scale(1);opacity:1}}
+@media (prefers-reduced-motion:reduce){.intro *,.intro::before{animation-duration:.01s!important;animation-delay:0s!important}}
+
+.login-marca{display:flex;align-items:center;gap:16px}
+.login-marca b{font-size:44px}
+.login-card{width:100%;max-width:380px;background:var(--card);color:var(--texto);border-radius:20px;padding:24px;display:flex;flex-direction:column;gap:14px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.login-card h1{font-family:"Bricolage Grotesque",system-ui,sans-serif;font-size:24px;font-weight:800;letter-spacing:-.02em}
+.login-card label{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600;color:var(--suave)}
+.login-card .input{font-size:16px;padding:12px 14px;border-radius:12px}
+.login-card .input:focus{outline:none;border-color:var(--mostaza);box-shadow:0 0 0 3px rgba(242,182,50,.3)}
+.login-btn{padding:13px;font-size:16px;font-weight:700;margin-top:4px}
+.login-btn:disabled{opacity:.6;cursor:wait}
+.login-err{background:var(--rojoClaro);color:var(--rojo);border-radius:10px;padding:9px 12px;font-size:14px;margin:0}
+.login-demo{font-size:12px;color:var(--suave);line-height:1.5;margin:0;text-align:center}
