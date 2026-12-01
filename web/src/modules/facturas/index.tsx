@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Api, ClientModule, ModuleProps } from "../../core/types";
 import { clp } from "../../core/api";
+import { escanearDocumento, esTactil, MOTOR_LABEL, prepararArchivo } from "../../core/escaneo";
 
 // Isla "facturas": escaneo (OCR real con Gemini o Claude, o simulado si no hay API key) de facturas, boletas y otros comprobantes de gasto, revisión,
 // confirmación como egreso, y catálogo de productos con último costo, historial e alertas de alza.
@@ -73,28 +74,6 @@ function Pantalla({ api }: ModuleProps) {
   );
 }
 
-// Achica la foto antes de subirla (las del celular pesan 3-8 MB): lado mayor 1800 px, JPEG 85%.
-// Así entra en el límite del servidor y el OCR responde más rápido. Los PDF se suben tal cual.
-async function prepararArchivo(f: File): Promise<File> {
-  if (!f.type.startsWith("image/") || f.type === "image/gif") return f;
-  try {
-    const bmp = await createImageBitmap(f, { imageOrientation: "from-image" } as ImageBitmapOptions);
-    const escala = Math.min(1, 1800 / Math.max(bmp.width, bmp.height));
-    if (escala === 1 && f.size < 1_500_000 && f.type === "image/jpeg") return f;
-    const c = document.createElement("canvas");
-    c.width = Math.round(bmp.width * escala); c.height = Math.round(bmp.height * escala);
-    c.getContext("2d")!.drawImage(bmp, 0, 0, c.width, c.height);
-    const blob = await new Promise<Blob | null>((r) => c.toBlob(r, "image/jpeg", 0.85));
-    if (!blob) return f;
-    return new File([blob], f.name.replace(/\.[^.]+$/, "") + ".jpg", { type: "image/jpeg" });
-  } catch { return f; }
-}
-
-const esTactil = () => typeof window !== "undefined" && window.matchMedia?.("(pointer: coarse)").matches;
-
-// ---------------- Escanear + revisar + confirmar ----------------
-const MOTOR_LABEL: Record<string, string> = { gemini: "Gemini", claude: "Claude" };
-
 function Escanear({ api, ocrReal, motorOcr, planilla, onGuardada }: { api: Api; ocrReal: boolean; motorOcr: string | null; planilla: boolean; onGuardada: () => void }) {
   const [datos, setDatos] = useState<Extraida | null>(null);
   const [estado, setEstado] = useState<"por_pagar" | "pagada">("por_pagar");
@@ -114,13 +93,7 @@ function Escanear({ api, ocrReal, motorOcr, planilla, onGuardada }: { api: Api; 
       if (archivo) {
         const listo = await prepararArchivo(archivo);
         setVista(listo.type.startsWith("image/") ? URL.createObjectURL(listo) : null);
-        const fd = new FormData();
-        fd.append("archivo", listo);
-        if (tipoSubida !== "auto") fd.append("tipo", tipoSubida);
-        const res = await fetch("/api/m/facturas/escanear", { method: "POST", headers: { "x-tenant": tenantSlug() }, body: fd });
-        const j = await res.json();
-        if (!res.ok) throw new Error(j.error ?? "No se pudo leer el archivo");
-        r = j;
+        r = await escanearDocumento<Extraida>(tenantSlug(), listo, tipoSubida !== "auto" ? tipoSubida : undefined);
       } else {
         setVista(null);
         r = await api.post<Extraida>("/escanear", { tipo: tipo ?? "factura" });

@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Api, ClientModule, ModuleProps } from "../../core/types";
 import { clp } from "../../core/api";
+import { escanearDocumento, esTactil, MOTOR_LABEL, prepararArchivo } from "../../core/escaneo";
 import "./conta.css";
 
 // ---------- catálogos (espejo de server/modules/contabilidad/catalogo.ts) ----------
@@ -103,7 +104,7 @@ function Pantalla({ tenant, api }: ModuleProps) {
 
       {tab === "mov" ? (
         <div className="cb-cols">
-          <FormMovimiento api={api} onSaved={recargar} />
+          <FormMovimiento api={api} slug={tenant.slug} onSaved={recargar} />
           <div className="stack">
             <ListaMovimientos api={api} slug={tenant.slug} desde={desde} hasta={hasta} version={version} onChange={recargar} />
             {resumen && <EnQueSeVa r={resumen} />}
@@ -140,7 +141,15 @@ function Kpis({ r }: { r: Resumen | null }) {
 }
 
 // ---------- Formulario rápido ----------
-function FormMovimiento({ api, onSaved }: { api: Api; onSaved: () => void }) {
+// Lo que devuelve el escaneo de la isla facturas (sólo los campos que usa este formulario)
+interface Escaneado {
+  tipo_doc: "factura" | "boleta" | "otro"; categoria_egreso: Categoria; proveedor: string; rut: string; folio: string; fecha: string;
+  categoria: string; neto: number; iva: number; total: number; condicion_pago: string; confianza: number; motor: string; archivo: string | null;
+  lineas: { producto: string; cantidad: number; unidad: string; precio_unitario: number; total: number }[];
+}
+const DOC_LABEL = { factura: "Factura", boleta: "Boleta", otro: "Comprobante" } as const;
+
+function FormMovimiento({ api, slug, onSaved }: { api: Api; slug: string; onSaved: () => void }) {
   const [tipo, setTipo] = useState<"ingreso" | "egreso">("ingreso");
   const [monto, setMonto] = useState("");
   const [fecha, setFecha] = useState(ymd(new Date()));
@@ -152,15 +161,68 @@ function FormMovimiento({ api, onSaved }: { api: Api; onSaved: () => void }) {
   const [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null);
   const [enviando, setEnviando] = useState(false);
 
+  // Escaneo de boleta/factura: disponible si el plan del cliente incluye la isla facturas
+  const [puedeEscanear, setPuedeEscanear] = useState(false);
+  const [escaneado, setEscaneado] = useState<Escaneado | null>(null);
+  const [folio, setFolio] = useState("");
+  const [leyendo, setLeyendo] = useState(false);
+  const [vista, setVista] = useState<string | null>(null);
+  const camara = useRef<HTMLInputElement>(null);
+  const archivo = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    fetch(`/api/me?t=${slug}`).then((r) => r.json()).then((m) => setPuedeEscanear(!!m?.modulos?.includes("facturas"))).catch(() => {});
+  }, [slug]);
+  useEffect(() => () => { if (vista) URL.revokeObjectURL(vista); }, [vista]);
+
+  function limpiarEscaneo() { setEscaneado(null); setFolio(""); setVista(null); }
+
+  async function escanear(f: File) {
+    setLeyendo(true); setMsg(null);
+    try {
+      const listo = await prepararArchivo(f);
+      setVista(listo.type.startsWith("image/") ? URL.createObjectURL(listo) : null);
+      const d = await escanearDocumento<Escaneado>(slug, listo);
+      setEscaneado(d);
+      setTipo("egreso");
+      setMonto(String(Math.round(d.total)));
+      setCategoria(CATEGORIAS.some((c) => c.id === d.categoria_egreso) ? d.categoria_egreso : "otros");
+      setProveedor(d.proveedor);
+      if (/^\d{4}-\d{2}-\d{2}$/.test(d.fecha) && d.fecha <= ymd(new Date())) setFecha(d.fecha);
+      setDescripcion(d.lineas.map((l) => l.producto).join(", ").slice(0, 120));
+      setFolio(d.folio);
+      setBoleta(true);
+    } catch (err: any) {
+      setMsg({ ok: false, t: err.message }); setVista(null);
+    } finally { setLeyendo(false); }
+  }
+
   async function guardar(e: React.FormEvent) {
     e.preventDefault();
     if (!monto) return setMsg({ ok: false, t: "Escribe el monto." });
     setEnviando(true);
     try {
+      let extra = "";
       if (tipo === "ingreso") await api.post("/ingresos", { fecha, monto: Number(monto), medio, con_boleta: boleta, descripcion });
-      else await api.post("/egresos", { fecha, monto: Number(monto), categoria, proveedor, descripcion, con_documento: boleta });
-      setMsg({ ok: true, t: `${tipo === "ingreso" ? "Ingreso" : "Gasto"} de ${clp(Number(monto))} registrado.` });
-      setMonto(""); setDescripcion(""); setProveedor("");
+      else if (escaneado) {
+        // Documento escaneado: se guarda en la isla facturas, que anota el egreso acá, actualiza precios y copia a la planilla
+        const total = Number(monto);
+        const esFactura = escaneado.tipo_doc === "factura";
+        const neto = esFactura ? (total === escaneado.total ? escaneado.neto : Math.round(total / 1.19)) : total;
+        const r = await fetch("/api/m/facturas/facturas", {
+          method: "POST", headers: { "content-type": "application/json", "x-tenant": slug },
+          body: JSON.stringify({
+            tipo_doc: escaneado.tipo_doc, categoria_egreso: categoria, descripcion, proveedor: proveedor || "Sin nombre", rut: escaneado.rut,
+            folio, fecha, categoria: escaneado.categoria, neto, iva: esFactura ? total - neto : 0, total,
+            condicion_pago: escaneado.condicion_pago, archivo: escaneado.archivo, confianza: escaneado.confianza, motor: escaneado.motor,
+            estado: "pagada", lineas: escaneado.lineas,
+          }),
+        });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(j.error ?? `Error ${r.status}`);
+        extra = j.planilla?.ok ? " Quedó también en la planilla de Drive." : "";
+      } else await api.post("/egresos", { fecha, monto: Number(monto), categoria, proveedor, descripcion, con_documento: boleta });
+      setMsg({ ok: true, t: `${tipo === "ingreso" ? "Ingreso" : "Gasto"} de ${clp(Number(monto))} registrado.${extra}` });
+      setMonto(""); setDescripcion(""); setProveedor(""); limpiarEscaneo();
       onSaved();
     } catch (err: any) {
       setMsg({ ok: false, t: err.message });
@@ -173,9 +235,34 @@ function FormMovimiento({ api, onSaved }: { api: Api; onSaved: () => void }) {
     <form className="card stack" onSubmit={guardar}>
       <div className="between"><h3 className="cb-h2">Registrar movimiento</h3><span className="muted">rápido</span></div>
       <div className="cb-seg">
-        <button type="button" aria-pressed={tipo === "ingreso"} onClick={() => { setTipo("ingreso"); setMsg(null); }}>＋ Ingreso</button>
+        <button type="button" aria-pressed={tipo === "ingreso"} onClick={() => { setTipo("ingreso"); setMsg(null); limpiarEscaneo(); }}>＋ Ingreso</button>
         <button type="button" aria-pressed={tipo === "egreso"} onClick={() => { setTipo("egreso"); setMsg(null); }}>− Gasto</button>
       </div>
+      {tipo === "egreso" && puedeEscanear && (
+        <div className="cb-scan">
+          <input ref={camara} type="file" accept="image/*" capture="environment" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) void escanear(f); e.target.value = ""; }} />
+          <input ref={archivo} type="file" accept="image/*,application/pdf" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) void escanear(f); e.target.value = ""; }} />
+          {!escaneado ? (
+            <>
+              <p><b>¿Tienes la boleta o factura?</b> Escanéala y llenamos los datos por ti.</p>
+              <div className="cb-chips">
+                {esTactil() && <button type="button" disabled={leyendo} onClick={() => camara.current?.click()}>📷 Sacar foto</button>}
+                <button type="button" disabled={leyendo} onClick={() => archivo.current?.click()}>📎 Subir foto o PDF</button>
+              </div>
+              {leyendo && <p className="muted">Leyendo el documento…</p>}
+            </>
+          ) : (
+            <div className="cb-scan-ok">
+              {vista && <img src={vista} alt="Documento escaneado" />}
+              <div>
+                <b>{DOC_LABEL[escaneado.tipo_doc]} leída{MOTOR_LABEL[escaneado.motor] ? ` por ${MOTOR_LABEL[escaneado.motor]}` : " (simulada)"}</b>
+                <p className="muted">{Math.round(escaneado.confianza * 100)}% de confianza · revisa los datos antes de registrar</p>
+                <button type="button" className="cb-link" onClick={limpiarEscaneo}>Quitar escaneo</button>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
       <div className="cb-form">
         <label className="cb-field span2">Monto
           <input className="input cb-monto" inputMode="numeric" placeholder="$0" value={monto ? "$" + conPuntos(monto) : ""} onChange={(e) => setMonto(soloDigitos(e.target.value))} aria-label="Monto en pesos" />
@@ -192,17 +279,22 @@ function FormMovimiento({ api, onSaved }: { api: Api; onSaved: () => void }) {
             <label className="cb-field span2">Proveedor (opcional)
               <input className="input" value={proveedor} onChange={(e) => setProveedor(e.target.value)} placeholder="Ej: Lácteos del Sur" maxLength={80} />
             </label>
+            {escaneado && (
+              <label className="cb-field span2">N° de {DOC_LABEL[escaneado.tipo_doc].toLowerCase()}{escaneado.tipo_doc === "factura" ? "" : " (opcional)"}
+                <input className="input" value={folio} onChange={(e) => setFolio(e.target.value)} maxLength={20} />
+              </label>
+            )}
           </>
         )}
         <label className="cb-field">Fecha
           <input className="input" type="date" value={fecha} max={ymd(new Date())} onChange={(e) => setFecha(e.target.value)} />
         </label>
-        <div className="cb-field">{tipo === "ingreso" ? "Boleta" : "Documento"}
+        {!escaneado && <div className="cb-field">{tipo === "ingreso" ? "Boleta" : "Documento"}
           <div className="cb-seg">
             <button type="button" aria-pressed={boleta} onClick={() => setBoleta(true)}>Sí</button>
             <button type="button" aria-pressed={!boleta} onClick={() => setBoleta(false)}>No</button>
           </div>
-        </div>
+        </div>}
         <label className="cb-field span2">Detalle (opcional)
           <input className="input" value={descripcion} onChange={(e) => setDescripcion(e.target.value)} placeholder={tipo === "ingreso" ? "Ej: Cierre de caja, pedido de oficina" : "Ej: Café en grano 5 kg"} maxLength={120} />
         </label>

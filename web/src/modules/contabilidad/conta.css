@@ -54,3 +54,11 @@
 }
 .cb-cols{display:flex;flex-direction:column;gap:14px}
 @media (min-width:760px){.cb-cols{display:grid}}
+/* Escaneo de boleta/factura dentro del formulario de gastos */
+.cb-scan{border:1px dashed var(--mostaza);background:#FFF8E6;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.cb-scan p{margin:0;font-size:14px}
+.cb-scan .cb-chips button{background:#fff}
+.cb-scan .cb-chips button:first-child{background:var(--mostaza);border-color:var(--mostaza);font-weight:700}
+.cb-scan-ok{display:flex;gap:12px;align-items:center}
+.cb-scan-ok img{width:64px;height:84px;object-fit:cover;border-radius:8px;border:1px solid #D5DAD6;flex-shrink:0}
+.cb-link{background:none;border:0;padding:0;color:inherit;text-decoration:underline;font-size:13px;cursor:pointer}
