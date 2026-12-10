@@ -5,7 +5,7 @@ import { adminRoutes } from "./admin/index.ts";
 import { compile, match, run, json, error } from "./core/router.ts";
 import { enabledModules, getTenantBySlug } from "./core/tenancy.ts";
 import { MODULES } from "../shared/modules.ts";
-import { verificarCredenciales, crearCookie, borrarCookie, leerSesion, puedeVerTenant, inicioDe, esHttps } from "./core/auth.ts";
+import { verificarCredenciales, crearCookie, borrarCookie, leerSesion, puedeVerTenant, inicioDe, esHttps, puedeUsarRuta, islasDelPuesto } from "./core/auth.ts";
 
 // Freno simple a la fuerza bruta en el login: 10 intentos fallidos por IP cada 10 minutos.
 const fallos = new Map<string, { n: number; desde: number }>();
@@ -42,7 +42,7 @@ export async function handleApi(req: Request): Promise<Response> {
       return error(401, "Usuario o clave incorrectos");
     }
     fallos.delete(ip);
-    const res = json({ usuario: s.usuario, nombre: s.nombre, rol: s.rol, tenant: s.tenant, inicio: inicioDe(s) });
+    const res = json({ usuario: s.usuario, nombre: s.nombre, rol: s.rol, tenant: s.tenant, puesto: s.puesto, inicio: inicioDe(s) });
     res.headers.append("set-cookie", crearCookie(s, esHttps(req)));
     return res;
   }
@@ -56,7 +56,7 @@ export async function handleApi(req: Request): Promise<Response> {
   const sesion = leerSesion(req);
   if (path === "/api/sesion") {
     if (!sesion) return error(401, "Sin sesión");
-    return json({ usuario: sesion.usuario, nombre: sesion.nombre, rol: sesion.rol, tenant: sesion.tenant, inicio: inicioDe(sesion) });
+    return json({ usuario: sesion.usuario, nombre: sesion.nombre, rol: sesion.rol, tenant: sesion.tenant, puesto: sesion.puesto ?? null, inicio: inicioDe(sesion) });
   }
 
   if (path === "/api/catalogo") return json(MODULES);
@@ -68,7 +68,9 @@ export async function handleApi(req: Request): Promise<Response> {
     if (!sesion) return error(401, "Inicia sesión");
     if (!tenant) return error(404, "Cliente no encontrado");
     if (!puedeVerTenant(sesion, tenant.slug)) return error(403, "No tienes acceso a este local");
-    return json({ tenant, modulos: enabledModules(tenant) });
+    const solo = islasDelPuesto(sesion);
+    const modulos = enabledModules(tenant).filter((m) => !solo || solo.includes(m));
+    return json({ tenant, modulos, puesto: sesion.puesto ?? null });
   }
 
   if (path.startsWith("/api/admin")) {
@@ -86,6 +88,8 @@ export async function handleApi(req: Request): Promise<Response> {
     if (!(hit.route as any).public) {
       if (!sesion) return error(401, "Inicia sesión");
       if (!puedeVerTenant(sesion, tenant.slug)) return error(403, "No tienes acceso a este local");
+      const rel = path.slice(`/api/m/${(hit.route as any).moduleId}`.length) || "/";
+      if (!puedeUsarRuta(sesion, (hit.route as any).moduleId, req.method, rel.replace(/\/$/, "") || "/")) return error(403, "Tu puesto no tiene acceso a esta pantalla");
     }
     // Guardia de islas: si el plan del cliente no incluye el módulo, no pasa.
     const moduleId = (hit.route as any).moduleId;

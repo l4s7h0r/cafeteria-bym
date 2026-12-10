@@ -9,10 +9,11 @@ import { BotonSalir, ConSesion } from "./sesion";
 // Contenedor del cliente: pide sesión con acceso a este local y solo muestra las islas que su plan habilita.
 export default function ClientShell() {
   const { slug = "" } = useParams();
-  return <ConSesion slug={slug}>{() => <Panel slug={slug} />}</ConSesion>;
+  return <ConSesion slug={slug}>{(s) => <Panel slug={slug} puesto={s.puesto ?? null} nombre={s.nombre} />}</ConSesion>;
 }
 
-function Panel({ slug }: { slug: string }) {
+function Panel({ slug, puesto, nombre }: { slug: string; puesto: string | null; nombre: string }) {
+  const personal = !!puesto && puesto !== "dueno"; // garzón, cocina o barra: solo su pantalla
   const [me, setMe] = useState<{ tenant: TenantInfo; modulos: string[] } | null>(null);
   const [err, setErr] = useState("");
   useEffect(() => {
@@ -28,18 +29,18 @@ function Panel({ slug }: { slug: string }) {
         <CuadraLogo color="#F5F5F0" size={30} className="cq" />
         <span className="sep" />
         <div className="logo">{me.tenant.nombre.split(" ").map((w) => w[0]).join("").slice(0, 2)}</div>
-        <div className="brand"><b className="display">{me.tenant.nombre}</b><span className="tiza">Cuadra · Plan {me.tenant.plan_id}</span></div>
+        <div className="brand"><b className="display">{me.tenant.nombre}</b><span className="tiza">{personal ? nombre : `Cuadra · Plan ${me.tenant.plan_id}`}</span></div>
         <BotonSalir />
       </header>
-      <nav className="tabs">
+      {!personal && <nav className="tabs">
         {mods.map((m) => <NavLink key={m.id} to={`/c/${slug}/m/${m.id}`}>{m.icon} {m.label}</NavLink>)}
-      </nav>
+      </nav>}
       <main className="page">
         <Routes>
           {mods.map((m) => (
-            <Route key={m.id} path={`m/${m.id}/*`} element={<m.Component tenant={me.tenant} api={apis[m.id]} />} />
+            <Route key={m.id} path={`m/${m.id}/*`} element={<m.Component tenant={me.tenant} api={apis[m.id]} puesto={puesto} />} />
           ))}
-          <Route path="*" element={mods[0] ? <Navigate to={`m/${mods[0].id}`} replace /> : <p>Sin módulos activos.</p>} />
+          <Route path="*" element={mods[0] ? <Navigate to={`/c/${slug}/m/${mods[0].id}`} replace /> : <p>Sin módulos activos.</p>} />
         </Routes>
       </main>
     </div>

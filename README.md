@@ -9,7 +9,9 @@ Software de gestión para cafeterías, **multi-cliente** y vendido por **planes*
 Al abrir la app se ve la intro de Cuadra y luego el login:
 
 - `admin` / `admin` → panel de administración (`/admin`).
-- `invitado` / `invitado` → panel de la tienda Papa Kike (`/c/papa-kike`).
+- `invitado` / `invitado` → dueño de Papa Kike: ve todas las islas (`/c/papa-kike`).
+- `garzon`, `cocina`, `barra` (clave igual al usuario) → personal de Papa Kike: cada uno entra directo a su pantalla de Pedidos y no ve el resto (la API también lo bloquea).
+- El QR de cada mesa lleva al cliente directo a pedir (`/p/papa-kike/pedir/5`); desde ahí puede llamar al garzón o pedir la cuenta.
 
 La sesión es una cookie HttpOnly firmada (HMAC) que la API valida en cada llamada; las páginas públicas (QR de mesa, reservar) no piden sesión. En producción hay que definir `SESSION_SECRET`. Usuarios y claves viven en `server/core/auth.ts` mientras sea demo.
 

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { NavLink, Route, Routes } from "react-router-dom";
+import { Navigate, NavLink, Route, Routes } from "react-router-dom";
 import type { Api, ClientModule, ModuleProps } from "../../core/types";
 import { clp, makeApi } from "../../core/api";
 import "./pedidos.css";
@@ -114,6 +114,7 @@ function Inicio({ slug }: { slug: string }) {
       </div>
       <div className="card">
         <h3>Cómo funciona</h3>
+        <p className="muted" style={{ marginTop: 6 }}>Usuarios de prueba: <b>garzon</b>, <b>cocina</b> y <b>barra</b> (clave igual al usuario). Cada uno entra directo a su pantalla. </p>
         <p className="muted" style={{ marginTop: 6 }}>1. El cliente pide desde el QR, o el garzón toma el pedido en la mesa. 2. Cada producto llega solo a su estación: cafés y bebidas a la barra, comida a la cocina (se cambia en Ajustes). 3. Cocina y barra marcan “Empezar” y “Listo”. 4. El garzón ve qué está listo, lo lleva y al final cierra la cuenta.</p>
       </div>
     </div>
@@ -387,8 +388,17 @@ function Ajustes({ api }: { api: Api }) {
 }
 
 // ---------------- Pantalla interna con sub-rutas por rol ----------------
-function Pantalla({ tenant, api }: ModuleProps) {
+function Pantalla({ tenant, api, puesto }: ModuleProps) {
   const base = `/c/${tenant.slug}/m/pedidos`;
+  // Personal del local: entra directo a su pantalla y no ve las otras (la API también lo restringe).
+  if (puesto === "garzon" || puesto === "cocina" || puesto === "barra") return (
+    <Routes>
+      <Route path="garzon" element={puesto === "garzon" ? <Garzon api={api} slug={tenant.slug} /> : <Navigate to={`${base}/${puesto}`} replace />} />
+      <Route path="cocina" element={puesto === "cocina" ? <PantallaEstacion key="cocina" api={api} estacion="cocina" /> : <Navigate to={`${base}/${puesto}`} replace />} />
+      <Route path="barra" element={puesto === "barra" ? <PantallaEstacion key="barra" api={api} estacion="barra" /> : <Navigate to={`${base}/${puesto}`} replace />} />
+      <Route path="*" element={<Navigate to={`${base}/${puesto}`} replace />} />
+    </Routes>
+  );
   return (
     <div className="stack">
       <nav className="ped-sub">
@@ -404,6 +414,7 @@ function Pantalla({ tenant, api }: ModuleProps) {
         <Route path="cocina" element={<PantallaEstacion key="cocina" api={api} estacion="cocina" />} />
         <Route path="barra" element={<PantallaEstacion key="barra" api={api} estacion="barra" />} />
         <Route path="ajustes" element={<Ajustes api={api} />} />
+        <Route path="*" element={<Navigate to={base} replace />} />
       </Routes>
     </div>
   );
@@ -486,7 +497,7 @@ function PaginaPedir({ slug, params }: { slug: string; params: Record<string, st
             {!!items.length && <div className="between" style={{ marginTop: 10 }}><b>Total a la fecha</b><b>{clp(data.pedido!.total)}</b></div>}
             {!!items.length && <p className="muted" style={{ marginTop: 6 }}>{pendientes ? `${pendientes} ${pendientes === 1 ? "producto" : "productos"} en preparación.` : "¡Todo listo! Que lo disfrutes."}</p>}
           </div>
-          <a className="btn ghost" style={{ textAlign: "center", textDecoration: "none", padding: 16 }} href={`/p/${slug}/mesa/${encodeURIComponent(mesa)}`}>🙋 Llamar al garzón o pedir la cuenta</a>
+          <a className="btn ghost" style={{ textAlign: "center", textDecoration: "none", padding: 16 }} href={`/p/${slug}/mesa/${encodeURIComponent(mesa)}?llamar=1`}>🙋 Llamar al garzón o pedir la cuenta</a>
         </>
       )}
 

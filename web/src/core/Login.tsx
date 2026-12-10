@@ -92,7 +92,7 @@ export default function Login() {
         </label>
         {err && <p className="login-err" role="alert">{err}</p>}
         <button className="btn alt login-btn" disabled={enviando || revisando}>{enviando ? "Entrando…" : "Entrar"}</button>
-        <p className="login-demo">Demo: <b>admin</b> / admin para administración · <b>invitado</b> / invitado para la tienda Papa Kike</p>
+        <p className="login-demo">Demo: <b>admin</b> / admin para administración · <b>invitado</b> / invitado para el dueño de Papa Kike · <b>garzon</b>, <b>cocina</b> y <b>barra</b> (clave igual al usuario) para el personal</p>
       </form>
 
       <p className="login-firma">{FIRMA}</p>
@@ -104,5 +104,5 @@ export default function Login() {
 function destino(s: Sesion, volver?: string) {
   if (!volver) return s.inicio;
   if (s.rol === "admin") return volver;
-  return volver.startsWith(`/c/${s.tenant}`) ? volver : s.inicio;
+  return volver.startsWith(s.inicio) ? volver : s.inicio; // el personal solo vuelve a su propia pantalla
 }

@@ -302,7 +302,14 @@ function PaginaMesa({ slug, params }: { slug: string; params: Record<string, str
   const plano = usePlanoPublico(slug);
   // Si el local tiene la isla "pedidos", el cliente puede pedir directo desde la mesa
   const [conPedidos, setConPedidos] = useState(false);
-  useEffect(() => { fetch(`/api/me?t=${slug}`).then((r) => (r.ok ? r.json() : null)).then((me) => setConPedidos(!!me?.modulos?.includes("pedidos"))).catch(() => {}); }, [slug]);
+  // El QR de la mesa lleva directo a la vista de pedido del cliente; ?llamar=1 se queda aquí (llamar al garzón o pedir la cuenta).
+  const [revisando, setRevisando] = useState(true);
+  useEffect(() => {
+    fetch(`/api/m/pedidos/public/mesa/${encodeURIComponent(mesa)}?t=${encodeURIComponent(slug)}`).then((r) => {
+      if (r.ok && new URLSearchParams(location.search).get("llamar") !== "1") { location.replace(`/p/${slug}/pedir/${encodeURIComponent(mesa)}`); return; }
+      setConPedidos(r.ok); setRevisando(false);
+    }).catch(() => setRevisando(false));
+  }, [slug, mesa]);
   const elMesa = plano?.elementos.find((e) => e.tipo === "mesa" && e.qr_codigo === mesa.toLowerCase());
 
   useEffect(() => {
@@ -327,7 +334,7 @@ function PaginaMesa({ slug, params }: { slug: string; params: Record<string, str
       </div>
     </div>
   );
-  if (!datos) return <div className="page muted">Cargando…</div>;
+  if (!datos || revisando) return <div className="page muted">Cargando…</div>;
 
   if (verMenu) return <MenuPublico api={api} mesa={`${datos.local} · ${datos.mesa.nombre}`} onVolver={() => setVerMenu(false)}
     onLlamar={() => { setVerMenu(false); void llamar("garzon"); }} />;

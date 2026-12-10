@@ -3,7 +3,7 @@ import type { ModuleId } from "../../../shared/modules";
 
 export interface TenantInfo { id: number; slug: string; nombre: string; plan_id: string; estado: string }
 
-export interface ModuleProps { tenant: TenantInfo; api: Api }
+export interface ModuleProps { tenant: TenantInfo; api: Api; puesto?: string | null } // puesto: dueno | garzon | cocina | barra (null = admin)
 
 // Contrato de una isla del lado web.
 export interface ClientModule {

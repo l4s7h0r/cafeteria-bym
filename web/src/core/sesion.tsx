@@ -1,7 +1,9 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Navigate, useLocation } from "react-router-dom";
 
-export interface Sesion { usuario: string; nombre: string; rol: "admin" | "tienda"; tenant: string | null; inicio: string }
+export interface Sesion { usuario: string; nombre: string; rol: "admin" | "tienda"; tenant: string | null; inicio: string;
+  /** Puesto en el local: dueno ve todo; garzon, cocina y barra solo su pantalla. */
+  puesto?: "dueno" | "garzon" | "cocina" | "barra" | null }
 
 export async function pedirSesion(): Promise<Sesion | null> {
   const r = await fetch("/api/sesion", { credentials: "same-origin" });
