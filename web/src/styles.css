@@ -1,21 +1,27 @@
-/* Paleta heredada del prototipo Papa Kike (pizarra + mostaza) */
+/* Marca Cuadra (by B&M): pizarra + tiza + mostaza, verde B&M para el logo sobre fondo claro */
 :root{
   --pizarra:#1E2B26;--pizarra2:#26362F;--linea:#3C4F45;--tiza:#F5F5F0;--tiza2:#C9D3CD;
   --mostaza:#F2B632;--fondo:#F3F4F1;--card:#FFFFFF;--borde:#E1E4DF;--texto:#1E2B26;--suave:#5B6660;
-  --verde:#2D6A4F;--verdeClaro:#E3F2EA;--naranjo:#F0A04B;--naranjoClaro:#FFF1DE;--rojo:#B42318;--rojoClaro:#FDECEA;--r:16px;
+  --verde:#2D6A4F;--verdeClaro:#E3F2EA;--naranjo:#F0A04B;--naranjoClaro:#FFF1DE;--rojo:#B42318;--rojoClaro:#FDECEA;--r:16px;--verdeBym:#13503F;
 }
 *{box-sizing:border-box}
-html,body{margin:0;background:var(--fondo);color:var(--texto);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+html,body{margin:0;background:var(--fondo);color:var(--texto);font-family:"DM Sans",system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
 body{font-variant-numeric:tabular-nums}
 button,input,select,textarea{font:inherit;color:inherit}
 h1,h2,h3,p{margin:0}
 a{color:inherit}
-.display{font-weight:800;letter-spacing:-.02em}
+.display{font-family:"Bricolage Grotesque",system-ui,sans-serif;font-weight:800;letter-spacing:-.02em}
+h1,h2,h3{font-family:"Bricolage Grotesque",system-ui,sans-serif;letter-spacing:-.01em}
 .tiza{color:var(--mostaza);font-size:13px}
 .app{min-height:100vh;display:flex;flex-direction:column}
 .top{background:var(--pizarra);color:var(--tiza);padding:12px 16px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:5}
 .logo{width:40px;height:40px;border-radius:999px;background:var(--mostaza);color:var(--pizarra);display:flex;align-items:center;justify-content:center;font-weight:800}
-.brand{display:flex;flex-direction:column}
+.brand{display:flex;flex-direction:column;line-height:1.15;min-width:0}
+.brand b{font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top .cq{flex:none}
+.top .sep{width:1px;height:28px;background:var(--linea);flex:none}
+.salir{margin-left:auto;flex:none;background:transparent;border:1px solid var(--linea);color:var(--tiza2);border-radius:999px;padding:7px 14px;font-size:13px;font-weight:600;cursor:pointer}
+.salir:hover{border-color:var(--mostaza);color:var(--tiza)}
 .tabs{display:flex;gap:6px;overflow-x:auto;padding:8px 16px;background:var(--pizarra2);position:sticky;top:64px;z-index:4}
 .tabs a{white-space:nowrap;text-decoration:none;color:var(--tiza2);padding:8px 12px;border-radius:999px;font-size:14px}
 .tabs a.active{background:var(--mostaza);color:var(--pizarra);font-weight:700}
