@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Navigate, NavLink, Route, Routes } from "react-router-dom";
 import type { Api, ClientModule, ModuleProps } from "../../core/types";
 import { clp, makeApi } from "../../core/api";
+import PlanoSvg, { usePlanoPublico, type EstadoVisual } from "../../core/PlanoSvg";
 import "./pedidos.css";
 
 // Isla "pedidos": una pantalla por rol.
@@ -128,6 +129,9 @@ function Garzon({ api, slug }: { api: Api; slug: string }) {
   const desfase = useDesfase(data?.ahora);
   const [mesaSel, setMesaSel] = useState<string | null>(null);
   const llamadoApi = useMemo(() => makeApi("/api/m/llamado", slug), [slug]);
+  // Plano del local (isla plano, ruta pública): si existe, las mesas se ven en su ubicación real
+  const plano = usePlanoPublico(slug);
+  const [verLista, setVerLista] = useState(false);
 
   const entregar = async (mesa: string) => { try { await api.post(`/mesa/${encodeURIComponent(mesa)}/entregar`); await refrescar(); } catch (e: any) { setErr(e.message); } };
   const atenderLlamado = async (l: Llamado) => {
@@ -144,6 +148,10 @@ function Garzon({ api, slug }: { api: Api; slug: string }) {
     g.items.push(i);
   }
   const ocupadas = data.mesas.filter((m) => m.pedido_id);
+  const estadoMesa = (m: MesaG): EstadoVisual => (m.llamando.length ? "llamando" : m.por_estado?.listo ? "seleccionada" : m.pedido_id ? "ocupada" : "libre");
+  const porCodigo = new Map(data.mesas.map((m) => [m.codigo, m]));
+  const mesasPlano = plano?.elementos.filter((e) => e.tipo === "mesa" && e.qr_codigo && porCodigo.has(e.qr_codigo)) ?? [];
+  const conPlano = !!plano && mesasPlano.length > 0 && !verLista;
   const enCocina = ocupadas.reduce((a, m) => a + (m.por_estado?.pendiente ?? 0) + (m.por_estado?.preparando ?? 0), 0);
 
   return (
@@ -194,8 +202,30 @@ function Garzon({ api, slug }: { api: Api; slug: string }) {
       )}
 
       <div className="card">
-        <div className="between"><h3>Mesas</h3><span className="muted">Toca una mesa para tomar el pedido</span></div>
-        <div className="ped-mesas" style={{ marginTop: 10 }}>
+        <div className="between">
+          <h3>Mesas</h3>
+          {plano && mesasPlano.length > 0
+            ? <button className="btn ghost" style={{ padding: "6px 10px" }} onClick={() => setVerLista(!verLista)}>{verLista ? "🗺️ Ver plano" : "☰ Ver lista"}</button>
+            : <span className="muted">Toca una mesa para tomar el pedido</span>}
+        </div>
+        {conPlano && (
+          <div style={{ marginTop: 10 }}>
+            <PlanoSvg plano={plano!} maxAltura={520}
+              estados={Object.fromEntries(plano!.elementos.filter((e) => e.tipo === "mesa").map((e) => {
+                const m = e.qr_codigo ? porCodigo.get(e.qr_codigo) : undefined;
+                return [e.id, m ? estadoMesa(m) : "no_disponible"];
+              }))}
+              onTapMesa={(e) => e.qr_codigo && porCodigo.has(e.qr_codigo) && setMesaSel(e.qr_codigo)} />
+            <div className="row" style={{ marginTop: 8, gap: 6 }}>
+              <span className="chip" style={{ background: "#E3F2EA" }}>Libre</span>
+              <span className="chip off" style={{ background: "#D9DED9", color: "#1E2B26" }}>Ocupada</span>
+              <span className="chip" style={{ background: "#F2B632", color: "#1E2B26" }}>Algo listo para llevar</span>
+              <span className="chip bad">Llamando</span>
+              <span className="muted">Toca una mesa para tomar el pedido</span>
+            </div>
+          </div>
+        )}
+        {!conPlano && <div className="ped-mesas" style={{ marginTop: 10 }}>
           {data.mesas.map((m) => {
             const listos = m.por_estado?.listo ?? 0, enCurso = (m.por_estado?.pendiente ?? 0) + (m.por_estado?.preparando ?? 0);
             const clase = m.llamando.length ? "llamando" : listos ? "listo" : m.pedido_id ? "ocupada" : "";
@@ -212,7 +242,7 @@ function Garzon({ api, slug }: { api: Api; slug: string }) {
               </button>
             );
           })}
-        </div>
+        </div>}
       </div>
     </div>
   );
