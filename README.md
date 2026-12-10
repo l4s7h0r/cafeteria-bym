@@ -22,6 +22,7 @@ Software de gestión para cafeterías, **multi-cliente** y vendido por **planes*
 | **Reservas** | Mesas, agenda del día, ocupación y página pública para reservar | — |
 | **Llamado a mesa** | QR por mesa: el comensal ve el menú, llama al garzón o pide la cuenta; cola en vivo y editor del menú | — |
 | **Facturas y boletas** | Escaneo con foto del celular o archivo (OCR con Gemini) de facturas, boletas (ferretería, gas, luz, aseo…) y otros comprobantes; todo queda como egreso en su categoría. Catálogo de productos con costo y alertas de alza | Contabilidad |
+| **Pedidos y comandas** | El cliente pide desde el QR o el garzón toma el pedido; cada producto va a la pantalla de **cocina** o **barra** según su categoría; el garzón ve lo listo para llevar, los llamados y cierra la cuenta. Una pantalla por rol | Llamado a mesa (usa sus mesas y su menú) |
 | **Plano del local** | Editor visual: el dueño dibuja la forma del local y ubica mesas, barra, baños, terraza. El cliente elige mesa al reservar y ve "estás aquí" al escanear el QR. Vista en vivo de mesas libres, reservadas y llamando | — (se conecta con Reservas y Llamado si están) |
 
 Además incluye un **dashboard de administración interna** (`/admin`) para el equipo que vende el software: MRR, clientes por plan, matriz de qué cliente tiene cada isla, cambio de plan o estado, y add-ons o bloqueos por cliente.
@@ -54,6 +55,8 @@ bunx vite             # web en http://localhost:5173
 | `/c/papa-kike` | Sistema del local (solo muestra las islas de su plan) |
 | `/admin` | Administración interna |
 | `/p/papa-kike/mesa/5` | Página pública del QR de una mesa |
+| `/c/papa-kike/m/pedidos/garzon` · `/cocina` · `/barra` | Pantallas por rol de la isla Pedidos |
+| `/p/papa-kike/pedir/5` | El cliente pide desde la mesa 5 |
 | `/p/papa-kike/reservar` | Página pública para reservar |
 
 Clientes de prueba: **Papa Kike** (Pro, piloto), **Café Los Andes** (Local), **La Tetera** (Local + add-on Llamado) y **Barista del Sur** (Emprende).
