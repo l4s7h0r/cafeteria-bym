@@ -35,6 +35,7 @@ Excedente de facturas: $150 + IVA por factura sobre el límite (o subir de plan)
 | Reservas | $14.990 | Incluye sitio público de reservas |
 | Llamado a mesa | $9.990 | Requiere kit QR (ver §4). Incluye menú digital en el QR |
 | Plano del local | $6.990 | Incluido en Local, Pro y Cadena. Sirve más junto a Reservas o Llamado |
+| Pedidos y comandas | $12.990 | Requiere Llamado a mesa. Pantallas de garzón, cocina y barra + pedido desde el QR. Incluido en Pro y Cadena |
 | Facturas y productos | $19.990 | Requiere Contabilidad; incluye 100 facturas/mes |
 
 Regla de precio: armar el plan superior con add-ons siempre sale más caro que subir de plan (ej. Local + Llamado + Facturas = $59.970 vs Pro $49.990).

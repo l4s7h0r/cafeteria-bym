@@ -6,5 +6,6 @@ import reservas from "./reservas";
 import llamado from "./llamado";
 import facturas from "./facturas";
 import plano from "./plano";
+import pedidos from "./pedidos";
 
-export const clientModules: ClientModule[] = [contabilidad, reportes, reservas, llamado, facturas, plano];
+export const clientModules: ClientModule[] = [contabilidad, reportes, reservas, llamado, facturas, pedidos, plano];
