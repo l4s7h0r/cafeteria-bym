@@ -15,7 +15,11 @@
       "destination": "/api"
     },
     {
-      "source": "/((?!assets/).*)",
+      "source": "/presentacion",
+      "destination": "/presentacion/index.html"
+    },
+    {
+      "source": "/((?!assets/|presentacion).*)",
       "destination": "/index.html"
     }
   ],
